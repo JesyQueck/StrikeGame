@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070b16">
 <title>WallBall Arena 3v3 — Career</title>
+<!-- inline icon: stops the browser's automatic /favicon.ico request (404) without any network call -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b16'/%3E%3Ccircle cx='32' cy='32' r='19' fill='%23e8eeff' stroke='%2327e0ff' stroke-width='4'/%3E%3Cpath d='M32 21l10 7-4 12H26l-4-12z' fill='%2333405f'/%3E%3C/svg%3E">
 <style>
 /* Offline build: all styling is inline (no CDN / network). */
 :root{--bg:#070b16;--pan:#101830;--pan2:#17224a;--acc:#27e0ff;--acc2:#ff3ea5;--gold:#ffc83a;--good:#38e08c;--bad:#ff5470;--tx:#e8eeff;--mut:#8a98bd;--s:64px;--sa-t:env(safe-area-inset-top,0px);--sa-b:env(safe-area-inset-bottom,0px);--sa-l:env(safe-area-inset-left,0px);--sa-r:env(safe-area-inset-right,0px)}
@@ -351,10 +353,11 @@ function lazyScan(root){root.querySelectorAll('.lz[data-p]').forEach(el=>{if(IO)
 /* procedural geometric club badge */
 const BCACHE={};
 function renderBadge(c,size){
- let s=BCACHE[c.id];
+ /* keyed by look as well as id: the New Career preview shows a second world while a career may still be loaded */
+ const key=c.id+'|'+c.c1+c.c2+c.bd.sh+c.bd.pt+c.bd.ltr;let s=BCACHE[key];
  if(!s){const sh=['M10,8 H90 V55 Q90,90 50,98 Q10,90 10,55Z','M50,4 A46,46 0 1 1 49.9,4Z','M50,4 L92,28 V72 L50,96 L8,72 V28Z','M50,3 L96,50 L50,97 L4,50Z','M12,12 H88 V88 H12Z','M8,10 H92 L80,50 L92,90 H8 L20,50Z'][c.bd.sh];
   const pt=['','<rect x="30" y="0" width="14" height="100" fill="C2"/><rect x="56" y="0" width="14" height="100" fill="C2"/>','<path d="M0,70 L100,20 L100,45 L0,95Z" fill="C2"/>','<rect x="0" y="40" width="100" height="20" fill="C2"/>','<path d="M0,40 L50,70 L100,40 L100,58 L50,88 L0,58Z" fill="C2"/>','<rect x="50" y="0" width="50" height="100" fill="C2"/>'][c.bd.pt].replace(/C2/g,c.c2);
-  const cid='bd'+c.id;s=BCACHE[c.id]=`<clipPath id="${cid}"><path d="${sh}"/></clipPath><path d="${sh}" fill="${c.c1}"/><g clip-path="url(#${cid})">${pt}<rect width="100" height="50" fill="#fff" opacity=".12"/></g><path d="${sh}" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="4"/><text x="50" y="62" text-anchor="middle" font-size="36" font-weight="900" font-family="system-ui,sans-serif" fill="#fff" stroke="#000" stroke-width="2.5" paint-order="stroke">${esc(c.bd.ltr)}</text>`}
+  const cid='bd'+c.id+c.c1.slice(1)+c.bd.sh;s=BCACHE[key]=`<clipPath id="${cid}"><path d="${sh}"/></clipPath><path d="${sh}" fill="${c.c1}"/><g clip-path="url(#${cid})">${pt}<rect width="100" height="50" fill="#fff" opacity=".12"/></g><path d="${sh}" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="4"/><text x="50" y="62" text-anchor="middle" font-size="36" font-weight="900" font-family="system-ui,sans-serif" fill="#fff" stroke="#000" stroke-width="2.5" paint-order="stroke">${esc(c.bd.ltr)}</text>`}
  return`<svg viewBox="0 0 100 100" width="${size}" height="${size}" style="display:block;flex:none">${s}</svg>`}
 /* ==========================================================================
    SECTION: AUDIO — Web Audio synthesis only (no files)
@@ -846,7 +849,8 @@ function initCont(){let q=G.contQ&&G.contQ.length===16?G.contQ.slice():null;
 /* ---- calendar slots -> fixtures ---- */
 let CUR=null;
 const higherDivHost=(a,b)=>{const A=cl(a),B=cl(b);return A.dv>B.dv?[a,b]:B.dv>A.dv?[b,a]:(R()<.5?[a,b]:[b,a])};
-function drawCup(l){const c=G.S.cup[l];const al=shuffle(c.alive.slice());let p=1;while(p*2<=al.length)p*=2;const ex=al.length-p;c.ties=[];for(let i=0;i<ex*2;i+=2)c.ties.push(higherDivHost(al[i],al[i+1]));c.byes=al.slice(ex*2);c.won=c.won||null}
+/* ex = ties needed to reach a power of two; when the count already is one (ex 0) every club must be paired, otherwise nobody plays and the round is skipped */
+function drawCup(l){const c=G.S.cup[l];const al=shuffle(c.alive.slice());let p=1;while(p*2<=al.length)p*=2;const ex=al.length-p,nt=ex||al.length/2;c.ties=[];for(let i=0;i<nt*2;i+=2)c.ties.push(higherDivHost(al[i],al[i+1]));c.byes=al.slice(nt*2);c.won=c.won||null}
 function drawKO(arr){const a=shuffle(arr.slice()),t=[];for(let i=0;i<a.length;i+=2)t.push([a[i],a[i+1]]);return t}
 function curSlot(){if(CUR&&CUR.si===G.S.si)return CUR;const s=G.S.slots[G.S.si],fx=[];
  const add=(c,h,a,ko,x)=>fx.push(Object.assign({c,h,a,ko:!!ko},x||{}));
@@ -1097,7 +1101,8 @@ function seasonReview(){if(G.S.rev)return G.S.rev;const S=G.S,rv={tabs:[[],[],[]
  rv.champ=rv.pos===1;S.rev=rv;return rv}
 function finishSeason(){const S=G.S,rv=seasonReview(),me=cl(G.me),St=G.stats;
  for(let l=0;l<3;l++)for(let d=0;d<3;d++){rv.tabs[l][d].forEach((id,i)=>{prize(id,prizeFor(d,i+1),'League prize');const c=cl(id);let dr=i===0?2.5:i<3?1:i>=13&&d<2?-2:0;if(d===0&&i===0)dr+=1;c.rep=clamp(Math.round(c.rep+dr),15,99)})}
- G.lastChamp=[];for(let l=0;l<3;l++){const t=rv.tabs[l][0];G.lastChamp[l]={champ:t[0],second:t[1],cup:S.cup[l].won||t[0]};if(S.cup[l].won)cl(S.cup[l].won).rep=Math.min(99,cl(S.cup[l].won).rep+1)}
+ /* a winner id of 0 is a real club, so test for null rather than truthiness */
+ G.lastChamp=[];for(let l=0;l<3;l++){const t=rv.tabs[l][0],cw=S.cup[l].won,cup=cw!=null?cw:t[0];G.lastChamp[l]={champ:t[0],second:t[1],cup};if(cw!=null)cl(cw).rep=Math.min(99,cl(cw).rep+1)}
  const q=[],six=[];for(let l=0;l<3;l++){const t=rv.tabs[l][0];q.push(t[0],t[1],t[2],t[3],t[4]);six.push(t[5])}six.sort((a,b)=>cl(b).rep-cl(a).rep);q.push(six[0]);G.contQ=q;
  const meT=S.tab[G.me];if(rv.champ){G.hist.trophies.push({y:S.year,n:DIVN[me.dv]+' Champions'});St.titles=(St.titles||0)+1;if(me.dv===0)St.d1t=(St.d1t||0)+1}
  const hadCup=rv.cupWon,hadCont=S.cont.won===G.me,hadSup=S.supRes===G.me;if(rv.champ&&hadCup&&(hadCont||hadSup))St.treble=(St.treble||0)+1;
@@ -1179,14 +1184,16 @@ ACT.howto=()=>modal(`<h2 style="margin:0 0 8px;color:var(--acc)">How to Play</h2
 <p><b>Overdrive:</b> passes, tackles, interceptions and goals fill your meter. When full, activate your player's unique power for 4 s.</p>
 <table><tr><th>Action</th><th>Keyboard</th><th>Touch</th></tr><tr><td>Move</td><td>WASD / Arrows</td><td>Left-side floating stick</td></tr><tr><td>Pass (aim at walls!)</td><td>Space</td><td>PASS</td></tr><tr><td>Shoot (hold to charge)</td><td>J</td><td>SHOOT</td></tr><tr><td>Overdrive</td><td>K</td><td>⚡ODV</td></tr><tr><td>Sprint</td><td>Shift</td><td>SPRINT</td></tr><tr><td>Switch player</td><td>Tab</td><td>SWITCH</td></tr><tr><td>Pause</td><td>Esc</td><td>❚❚</td></tr></table><p class="mut">Gamepad: stick/D-pad move, A pass, X shoot, Y overdrive, B/LB switch, RB/RT sprint, Start pause.</p></div><div class="ctr"><button class="btn pri" data-a="close">Got it</button></div>`);
 ACT.continue=()=>{const s=latestSlot();if(s>=0&&loadSlot(s)){go('hub')}else toast('No save found.')};
-SCREENS.newgame=()=>{const S=UI.ng=UI.ng||{lg:0,club:-1,diff:1,ch:false};const d=S.ch?1:2;const cs=divClubs(S.lg,d).sort((a,b)=>b.rep-a.rep);
+/* The club list needs a world, but no career may exist yet (main menu). Build a throwaway preview world once and keep it in UI.ng; ngStart reuses the same seed, so the club picked here is the club the new career starts with. A career already in progress is left untouched. */
+function ngClubs(){const S=UI.ng;if(!S.clubs){if(!S.seed)S.seed=(Date.now()%1e9)+1;const had=G;G={nextId:1,P:{},infl:1,clubs:[],fa:[]};newWorld(S.seed);S.clubs=G.clubs;G=had}return S.clubs}
+SCREENS.newgame=()=>{const S=UI.ng=UI.ng||{lg:0,club:-1,diff:1,ch:false,seed:0,clubs:null};const d=S.ch?1:2;const cs=ngClubs().filter(c=>c.lg===S.lg&&c.dv===d).sort((a,b)=>b.rep-a.rep);
  return`<div class="top"><button class="btn sm" data-a="go" data-v="menu">←</button><h1>New Career</h1></div><div class="main"><div class="card"><h2>1 · Choose a league</h2><div class="grid">${LEAGUES.map((l,i)=>`<button class="btn ${S.lg===i?'pri':''}" data-a="ngLg" data-v="${i}" style="border-color:${l.col}">${l.n}</button>`).join('')}</div></div>
  <div class="card"><h2>2 · Start type</h2><div class="grid"><button class="btn ${!S.ch?'pri':''}" data-a="ngCh" data-v="0">Classic<br><span class="xs mut">Bottom of Division 3 · full budget</span></button><button class="btn ${S.ch?'pri':''}" data-a="ngCh" data-v="1">Challenge<br><span class="xs mut">Division 2 · half budget</span></button></div></div>
  <div class="card"><h2>3 · Difficulty</h2><div class="grid">${DIFFS.map((x,i)=>`<button class="btn ${S.diff===i?'pri':''}" data-a="ngD" data-v="${i}">${x.n}</button>`).join('')}</div><div class="xs mut" style="margin-top:6px">Difficulty changes AI strength, finances and transfer prices.</div></div>
  <div class="card"><h2>4 · Choose your club (${DIVN[d]})</h2>${cs.map(c=>`<div class="pl" data-a="ngClub" data-v="${c.id}" style="${S.club===c.id?'border-color:var(--acc);background:#143060':''}">${renderBadge(c,40)}<div class="sp"><div class="b">${esc(c.n)}</div><div class="xs mut">${esc(c.stad)} · ${fmt(c.cap)} seats · ${STYLES[c.sty]}</div></div><span class="tag">Rep ${c.rep}</span></div>`).join('')}</div>
  <div class="ctr"><button class="btn pri" style="min-width:240px" data-a="ngStart" ${S.club<0?'disabled':''}>Start Career</button></div></div>`};
 ACT.ngLg=v=>{UI.ng.lg=+v;UI.ng.club=-1;draw()};ACT.ngCh=v=>{UI.ng.ch=v==='1';UI.ng.club=-1;draw()};ACT.ngD=v=>{UI.ng.diff=+v;draw()};ACT.ngClub=v=>{UI.ng.club=+v;draw()};
-ACT.ngStart=()=>{const S=UI.ng;if(S.club<0)return;toast('Generating world…');setTimeout(()=>{try{newGame({club:S.club,diff:S.diff,challenge:S.ch});go('hub');autosave();if(!SET.tut)ACT.howto()}catch(e){showErr(e)}},30)};
+ACT.ngStart=()=>{const S=UI.ng;if(!S||S.club<0)return;toast('Generating world…');setTimeout(()=>{try{newGame({club:S.club,diff:S.diff,challenge:S.ch,seed:S.seed});UI.ng=null;go('hub');autosave();if(!SET.tut)ACT.howto()}catch(e){showErr(e)}},30)};
 /* ---- club hub ---- */
 const winTxt=()=>{const w=winInfo();return w.open?`<span class="good">${w.name} OPEN · ${w.left} matchweek${w.left===1?'':'s'} left</span>`:`<span class="mut">Window closed · ${w.name} opens in ${w.left>900?'—':w.left+' wks'}</span>`};
 SCREENS.hub=()=>{if(G.sacked)return SCREENS.sacked();const cur=curSlot(),s=cur.slot,f=cur.mine,me=cl(G.me),S=G.S,w=winInfo();let fx;
@@ -1367,14 +1374,14 @@ SCREENS.league=()=>{const me=myClub(),L=UI.lg=UI.lg||{l:me.lg,d:me.dv,v:0,r:Math
  return frame('League',tabsH(LEAGUES.map(l=>l.n),L.l,'lgL')+tabsH(DIVN,L.d,'lgD')+tabsH(['Table','Fixtures','Top scorers','Top assisters','Chain leaders'],L.v,'lgV')+'<div class="card">'+body+'</div>')};
 ACT.lgL=v=>{UI.lg.l=+v;draw()};ACT.lgD=v=>{UI.lg.d=+v;draw()};ACT.lgV=v=>{UI.lg.v=+v;draw()};ACT.lgRound=v=>{UI.lg.r=clamp(UI.lg.r+(+v),1,30);draw()};
 /* ---- cups ---- */
-SCREENS.cups=()=>{const me=myClub(),l=UI.tab.cup!=null?UI.tab.cup:me.lg,c=G.S.cup[l],n=c.alive.length,rn=c.won?'Completed':(CUPN[c.k]||'Final');
- return frame('Domestic Cup',tabsH(LEAGUES.map(x=>x.n+' Cup'),l,'cupTab')+`<div class="card"><h2>${LEAGUES[l].n} Cup · ${seasonLabel(G.S.year)}</h2><div class="sm">Current round: <b>${rn}</b> · ${n} club${n===1?'':'s'} remaining · one-leg ties with extra time and penalties. Prize money grows each round.</div>${c.won?`<div class="row" style="margin-top:8px">🏆 ${clubTag(cl(c.won),28)}</div>`:''}
+SCREENS.cups=()=>{const me=myClub(),l=UI.tab.cup!=null?UI.tab.cup:me.lg,c=G.S.cup[l],n=c.alive.length,rn=c.won!=null?'Completed':(CUPN[c.k]||'Final');
+ return frame('Domestic Cup',tabsH(LEAGUES.map(x=>x.n+' Cup'),l,'cupTab')+`<div class="card"><h2>${LEAGUES[l].n} Cup · ${seasonLabel(G.S.year)}</h2><div class="sm">Current round: <b>${rn}</b> · ${n} club${n===1?'':'s'} remaining · one-leg ties with extra time and penalties. Prize money grows each round.</div>${c.won!=null?`<div class="row" style="margin-top:8px">🏆 ${clubTag(cl(c.won),28)}</div>`:''}
  ${l===me.lg?`<div class="sm" style="margin-top:8px">Your status: <b class="${c.alive.indexOf(G.me)>=0||c.won===G.me?'good':'bad'}">${c.won===G.me?'Winners!':c.alive.indexOf(G.me)>=0?'Still in the cup':'Eliminated'}</b></div>`:''}</div>
  <div class="card"><h2>Clubs still alive</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))">${c.alive.slice(0,48).map(id=>`<div class="row sm" style="${id===G.me?'color:var(--acc);font-weight:800':''}">${renderBadge(cl(id),20)} ${esc(cl(id).n)}</div>`).join('')}</div></div>`)};
 ACT.cupTab=v=>{UI.tab.cup=+v;draw()};
 /* ---- continental ---- */
 SCREENS.continental=()=>{const C=G.S.cont,q=C.teams.indexOf(G.me)>=0;
- return frame('Continental Cup',`<div class="card"><div class="sm">16 clubs from all three leagues · 4 groups of 4 (home & away) · top two advance to quarter-finals, semi-finals and the final. Big prize money and reputation for the winners.<br>${q?'<b class="good">Your club is qualified!</b>':'<span class="mut">Your club did not qualify. Finish near the top of Division 1 to qualify.</span>'}</div>${C.won?`<div class="row" style="margin-top:6px">🏆 ${clubTag(cl(C.won),26)}</div>`:''}</div>
+ return frame('Continental Cup',`<div class="card"><div class="sm">16 clubs from all three leagues · 4 groups of 4 (home & away) · top two advance to quarter-finals, semi-finals and the final. Big prize money and reputation for the winners.<br>${q?'<b class="good">Your club is qualified!</b>':'<span class="mut">Your club did not qualify. Finish near the top of Division 1 to qualify.</span>'}</div>${C.won!=null?`<div class="row" style="margin-top:6px">🏆 ${clubTag(cl(C.won),26)}</div>`:''}</div>
  <div class="grid g2">${C.groups.map((g,gi)=>`<div class="card"><h2>Group ${'ABCD'[gi]}</h2><table><tr><th>Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>${g.slice().sort((a,b)=>cmpG(C.gtab[b],C.gtab[a])).map(id=>{const x=C.gtab[id];return`<tr class="${id===G.me?'me':''}"><td>${clubTag(cl(id),16)}</td><td>${x.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td>${x.gf-x.ga}</td><td><b>${x.pts}</b></td></tr>`}).join('')}</table></div>`).join('')}</div>
  ${C.alive.length?`<div class="card"><h2>Knockout stage · alive</h2><div class="grid">${C.alive.map(id=>`<div class="row sm">${renderBadge(cl(id),22)} ${esc(cl(id).n)}</div>`).join('')}</div></div>`:''}`)};
 /* ---- calendar ---- */
@@ -1454,12 +1461,13 @@ function runSelfTest(silent){
   newGame({club:32,diff:1,seed:4242});
   ok('World: '+Object.keys(G.P).length+' players, '+G.clubs.length+' clubs',Object.keys(G.P).length>=300&&G.clubs.length===144&&G.clubs.every(c=>c.sq.length>=10&&c.sq.length<=14));
   let g=0;while(G.S.slots[G.S.si].t!=='end'&&g++<200)completeSlot(null);
-  ok('Season sim: 30 matchweeks + cups + continental + play-offs',Object.values(G.S.tab).every(t=>t.p===30)&&G.S.cup.every(c=>c.won)&&G.S.cont.won!=null,'slots run: '+g);
+  ok('Season sim: 30 matchweeks + cups + continental + play-offs',Object.values(G.S.tab).every(t=>t.p===30)&&G.S.cup.every(c=>c.won!=null)&&G.S.cont.won!=null,'slots run: '+g);
   const rv=seasonReview();finishSeason();
   ok('Season rollover: promotion/relegation keeps 16 per division',[0,1,2].every(l=>[0,1,2].every(d=>divClubs(l,d).length===16))&&G.S.year===1,'user pos '+rv.pos);
   const me=cl(G.me);while(me.sq.length>13){removeFromClub(pl(me.sq[me.sq.length-1]))}
-  const fa=G.fa.map(pl).filter(p=>p.ovr<=60)[0];let neg=startNeg(fa.id,'free');let r=agentRespond(neg,Math.round(wageDemand(fa,3,false)*1.3),3,0,3);if(r.r==='accept')commitDeal();
-  ok('Free-agent negotiation',r.r==='accept'&&fa.cl===G.me,r.msg);
+  /* cheapest free agent rather than a fixed rating cap: the pool is trimmed to the top 90 by rating at season rollover, so a hard cap can find nobody */
+  const fa=G.fa.map(pl).sort((a,b)=>a.ovr-b.ovr)[0];let neg=fa?startNeg(fa.id,'free'):null;let r=neg?agentRespond(neg,Math.round(wageDemand(fa,3,false)*1.3),3,0,3):{r:'none',msg:'no free agents'};if(r.r==='accept')commitDeal();
+  ok('Free-agent negotiation'+(fa?' (OVR '+fa.ovr+')':''),!!fa&&r.r==='accept'&&fa.cl===G.me,r.msg);
   const tp=Object.values(G.P).filter(p=>p.cl>=0&&p.cl!==G.me&&p.ovr<=58)[0];neg=startNeg(tp.id,'buy');const r1=clubRespond(neg,10,0);const r2=clubRespond(neg,askPrice(tp)*1.3,0);
   let r3={r:'x'};if(r2.r==='accept'){neg.fee=Math.round(askPrice(tp)*1.3);r3=agentRespond(neg,Math.round(wageDemand(tp,3,false)*1.4),3,0,3);if(r3.r==='accept')commitDeal()}
   ok('Transfer negotiation (low-ball '+r1.r+', fair '+r2.r+', agent '+r3.r+')',r1.r!=='accept'&&r2.r==='accept'&&tp.cl===G.me);
